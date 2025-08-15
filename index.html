@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Assegnazione Parole – Pass & Play</title>
+    <style>
+      :root {
+        --bg: #f7f7f8;
+        --card: #fff;
+        --b: #e5e7eb;
+        --text: #1f1f1f;
+        --muted: #6b7280;
+        --accent: #111;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          Helvetica, Arial;
+      }
+      .wrap {
+        max-width: 860px;
+        margin: 20px auto;
+        padding: 0 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--b);
+        border-radius: 16px;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+      }
+      .p {
+        padding: 16px;
+      }
+      .pb {
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--b);
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .rowb {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        gap: 12px;
+      }
+      .title {
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--b);
+        font-size: 12px;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--b);
+        background: #fff;
+        cursor: pointer;
+      }
+      .btnp {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .btn[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .input {
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--b);
+        font-size: 16px;
+        width: 100%;
+      }
+      .big {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 0.2px;
+        text-align: center;
+      }
+      label.checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        user-select: none;
+      }
+      label.checkbox input {
+        width: 18px;
+        height: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="rowb">
+        <div class="row">
+          <div class="badge">LS</div>
+          <div>
+            <div class="title">Assegnazione Parole – Pass & Play</div>
+            <div class="muted" id="pairs-info">Solo locale • … coppie</div>
+          </div>
+        </div>
+        <span class="badge">v1.3</span>
+      </div>
+
+      <div id="app"></div>
+    </div>
+
+    <script>
+      // ================= DATI (categorie coerenti) =================
+      const CATS = {
+        // ——— parole comuni
+        oggetti_casa: [
+          'sedia',
+          'tavolo',
+          'divano',
+          'letto',
+          'armadio',
+          'lampada',
+          'mensola',
+          'tappeto',
+          'cuscino',
+          'coperta',
+          'specchio',
+          'orologio',
+          'cornice',
+          'scaffale',
+          'stufa',
+          'caldaia',
+          'ventilatore',
+          'stendino',
+          'secchio',
+          'scopa',
+          'paletta',
+          'spazzolone',
+          'aspirapolvere',
+          'telecomando',
+          'presa',
+          'spina',
+          'interruttore',
+          'campanello',
+          'citofono',
+        ],
+        cucina: [
+          'piatto',
+          'bicchiere',
+          'tazza',
+          'forchetta',
+          'cucchiaio',
+          'coltello',
+          'pentola',
+          'padella',
+          'mestolo',
+          'colapasta',
+          'grattugia',
+          'tagliere',
+          'frigorifero',
+          'forno',
+          'microonde',
+          'lavastoviglie',
+          'lavello',
+          'frullatore',
+          'tostapane',
+          'caffettiera',
+          'bollitore',
+          'cavatappi',
+          'apriscatole',
+          'bilancia',
+          'runner',
+          'sottopentola',
+        ],
+        ufficio: [
+          'scrivania',
+          'sedia girevole',
+          'computer',
+          'monitor',
+          'tastiera',
+          'mouse',
+          'stampante',
+          'scanner',
+          'carta',
+          'quaderno',
+          'penna',
+          'matita',
+          'evidenziatore',
+          'post-it',
+          'calcolatrice',
+          'cancellino',
+          'raccoglitore',
+          'busta',
+          'cartellina',
+          'foratrice',
+          'cucitrice',
+          'graffette',
+          'nastro adesivo',
+          'righello',
+        ],
+        scuola: [
+          'zaino',
+          'astucci',
+          'diario',
+          'lavagna',
+          'gesso',
+          'pennarello',
+          'quaderno a righe',
+          'quaderno a quadretti',
+          'temperino',
+          'colla',
+          'forbici',
+          'compasso',
+          'squadra',
+          'libro',
+          'antologia',
+          'vocabolario',
+        ],
+        vestiti: [
+          'giacca',
+          'cappotto',
+          'maglione',
+          'felpa',
+          'camicia',
+          'tshirt',
+          'pantaloni',
+          'jeans',
+          'gonna',
+          'abito',
+          'scarpe',
+          'stivali',
+          'sandali',
+          'scarponi',
+          'sneakers',
+          'calze',
+          'boxer',
+          'slip',
+          'cintura',
+          'cappello',
+          'sciarpa',
+          'guanti',
+        ],
+        emozioni: [
+          'gioia',
+          'tristezza',
+          'rabbia',
+          'paura',
+          'sorpresa',
+          'disgusto',
+          'ansia',
+          'serenità',
+          'noia',
+          'frustrazione',
+          'imbarazzo',
+          'orgoglio',
+          'gelosia',
+          'nostalgia',
+          'sollievo',
+          'vergogna',
+          'speranza',
+          'gratitudine',
+          'invidia',
+          'tenerezza',
+        ],
+        natura: [
+          'albero',
+          'fiore',
+          'foglia',
+          'erba',
+          'bosco',
+          'montagna',
+          'collina',
+          'pianura',
+          'fiume',
+          'lago',
+          'mare',
+          'spiaggia',
+          'scogliera',
+          'deserto',
+          'grotta',
+          'isola',
+          'vulcano',
+          'ghiacciaio',
+          'cascata',
+          'nuvola',
+          'pioggia',
+          'neve',
+          'grandine',
+          'vento',
+          'sole',
+          'arcobaleno',
+          'nebbia',
+          'tuono',
+          'lampo',
+        ],
+        cibi: [
+          'pasta',
+          'riso',
+          'pizza',
+          'focaccia',
+          'lasagna',
+          'ravioli',
+          'gnocchi',
+          'risotto',
+          'polenta',
+          'piadina',
+          'panino',
+          'cornetto',
+          'brioche',
+          'tiramisu',
+          'gelato',
+          'sorbetto',
+          'cannolo',
+          'cassata',
+          'arancino',
+          'supplì',
+          'parmigiano',
+          'grana',
+          'mozzarella',
+          'burrata',
+          'gorgonzola',
+          'ricotta',
+          'olio',
+          'aceto',
+          'pane',
+          'grissini',
+          'taralli',
+          'limone',
+          'arancia',
+          'mela',
+          'pera',
+          'fragola',
+          'ciliegia',
+          'anguria',
+          'melone',
+          'banana',
+        ],
+        sport: [
+          'calcio',
+          'basket',
+          'tennis',
+          'pallavolo',
+          'rugby',
+          'pallamano',
+          'pallanuoto',
+          'baseball',
+          'cricket',
+          'hockey',
+          'sci',
+          'snowboard',
+          'nuoto',
+          'ciclismo',
+          'atletica',
+          'ginnastica',
+          'golf',
+          'padel',
+          'ping pong',
+          'badminton',
+          'boxe',
+          'judo',
+          'karate',
+        ],
+        trasporti: [
+          'auto',
+          'moto',
+          'scooter',
+          'bicicletta',
+          'monopattino',
+          'treno',
+          'tram',
+          'metro',
+          'aereo',
+          'jet',
+          'elicottero',
+          'nave',
+          'traghetto',
+          'yacht',
+          'autobus',
+          'taxi',
+          'camion',
+          'furgone',
+        ],
+        tech: [
+          'computer',
+          'laptop',
+          'tablet',
+          'smartphone',
+          'telefono',
+          'televisore',
+          'radio',
+          'router',
+          'modem',
+          'stampante',
+          'scanner',
+          'fotocamera',
+          'reflex',
+          'console',
+          'drone',
+          'auricolari',
+          'cuffie',
+          'powerbank',
+          'chiavetta usb',
+          'proiettore',
+        ],
+        luoghi_it: [
+          'roma',
+          'milano',
+          'torino',
+          'genova',
+          'bologna',
+          'firenze',
+          'venezia',
+          'verona',
+          'napoli',
+          'bari',
+          'palermo',
+          'cagliari',
+          'perugia',
+          'trieste',
+          'trento',
+          'bolzano',
+          'pisa',
+          'lucca',
+          'siena',
+          'matera',
+          'rimini',
+          'lecce',
+          'bergamo',
+          'brescia',
+          'parma',
+          'modena',
+        ],
+        monumenti: [
+          'colosseo',
+          'duomo di milano',
+          'piazza san marco',
+          'mole antonelliana',
+          'ponte vecchio',
+          'arena di verona',
+          'fori imperiali',
+          'fontana di trevi',
+          'piazza del plebiscito',
+          'sassi di matera',
+        ],
+
+        // ——— percento limitato (brand + personaggi famosi)
+        brand_it: [
+          'barilla',
+          'de cecco',
+          'mulino bianco',
+          'nutella',
+          'ferrero rocher',
+          'pan di stelle',
+          'lavazza',
+          'illy',
+          'campari',
+          'aperol',
+          'martini',
+          'ferrari',
+          'lamborghini',
+          'alfa romeo',
+          'fiat',
+          'gucci',
+          'prada',
+          'valentino',
+          'armani',
+          'versace',
+          'moncler',
+          'pirelli',
+          'eni',
+          'enel',
+          'tim',
+          'vodafone',
+          'fastweb',
+          'moretti',
+          'peroni',
+          'ceres',
+        ],
+        brand_glob: [
+          'apple',
+          'samsung',
+          'google',
+          'microsoft',
+          'amazon',
+          'netflix',
+          'disney',
+          'nike',
+          'adidas',
+          'puma',
+          'coca cola',
+          'pepsi',
+          'red bull',
+          'starbucks',
+          "mcdonald's",
+          'burger king',
+          'kfc',
+          'tesla',
+          'sony',
+          'lego',
+          'volkswagen',
+          'bmw',
+          'mercedes',
+        ],
+        celeb_it: [
+          'roberto benigni',
+          'carlo verdone',
+          'luciana littizzetto',
+          'fiorello',
+          'amadeus',
+          'fedez',
+          'chiara ferragni',
+          'maria de filippi',
+          'paolo bonolis',
+          'alberto angela',
+          'piero angela',
+          'valentino rossi',
+          'andrea bocelli',
+          'gianni morandi',
+        ],
+        celeb_glob: [
+          'elon musk',
+          'jeff bezos',
+          'bill gates',
+          'mark zuckerberg',
+          'taylor swift',
+          'beyoncé',
+          'lady gaga',
+          'rihanna',
+          'cristiano ronaldo',
+          'lionel messi',
+          'lebron james',
+          'tom cruise',
+          'leonardo dicaprio',
+          'scarlett johansson',
+          'keanu reeves',
+        ],
+      };
+
+      // Curate di esempio (stessa categoria)
+      const CURATED_COMMON = [
+        ['pasta', 'riso'],
+        ['pizza', 'focaccia'],
+        ['panettone', 'pandoro'],
+        ['mare', 'spiaggia'],
+        ['sedia', 'tavolo'],
+        ['forchetta', 'coltello'],
+        ['penna', 'matita'],
+        ['gioia', 'tristezza'],
+        ['calcio', 'basket'],
+        ['auto', 'moto'],
+        ['computer', 'laptop'],
+        ['lampada', 'specchio'],
+      ];
+      const CURATED_BRAND = [
+        ['aperol', 'ceres'],
+        ['gucci', 'versace'],
+        ['apple', 'samsung'],
+        ['coca cola', 'pepsi'],
+        ["mcdonald's", 'burger king'],
+        ['ferrari', 'lamborghini'],
+        ['nike', 'adidas'],
+        ['lavazza', 'illy'],
+        ['barilla', 'de cecco'],
+        ['tesla', 'volkswagen'],
+      ];
+      const CURATED_CELEB = [
+        ['fiorello', 'amadeus'],
+        ['roberto benigni', 'carlo verdone'],
+        ['cristiano ronaldo', 'lionel messi'],
+        ['taylor swift', 'beyoncé'],
+        ['leonardo dicaprio', 'tom cruise'],
+      ];
+
+      // ================= UTILS =================
+      const uid = () => Math.random().toString(36).slice(2, 9);
+      const shuffle = (a) => {
+        const x = [...a];
+        for (let i = x.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [x[i], x[j]] = [x[j], x[i]];
+        }
+        return x;
+      };
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      function pairsFromCategory(items, howMany) {
+        const out = new Set();
+        if (items.length < 2) return [];
+        while (out.size < howMany) {
+          const a = pick(items);
+          let b = pick(items);
+          if (a === b) {
+            continue;
+          }
+          out.add(`${a}|||${b}`);
+        }
+        return Array.from(out).map((s) => {
+          const [a, b] = s.split('|||');
+          return { secret: a, decoy: b };
+        });
+      }
+
+      function buildPairs(target = 3000, brandPct = 0.1) {
+        const brandCats = ['brand_it', 'brand_glob'];
+        const celebCats = ['celeb_it', 'celeb_glob'];
+        const allBrandCelebCats = [...brandCats, ...celebCats];
+
+        // quota massimo brand+celeb
+        const brandLimit = Math.floor(target * brandPct);
+
+        const commonCats = Object.keys(CATS).filter(
+          (k) => !allBrandCelebCats.includes(k)
+        );
+
+        // 1) Inizializza con curated
+        const brandSet = new Set(
+          CURATED_BRAND.map(([a, b]) => `${a}|||${b}`).concat(
+            CURATED_CELEB.map(([a, b]) => `${a}|||${b}`)
+          )
+        );
+        const commonSet = new Set(
+          CURATED_COMMON.map(([a, b]) => `${a}|||${b}`)
+        );
+
+        // 2) Completa brand/celeb fino alla quota
+        while (brandSet.size < brandLimit) {
+          const cat = pick(allBrandCelebCats);
+          const items = CATS[cat];
+          const a = pick(items);
+          let b = pick(items);
+          if (a === b) continue;
+          brandSet.add(`${a}|||${b}`);
+        }
+
+        // 3) Riempie il resto con categorie comuni
+        while (commonSet.size + brandSet.size < target) {
+          const cat = pick(commonCats);
+          const items = CATS[cat];
+          if (items.length < 2) continue;
+          const a = pick(items);
+          let b = pick(items);
+          if (a === b) continue;
+          commonSet.add(`${a}|||${b}`);
+        }
+
+        // 4) Concatena e mescola
+        const all = [...brandSet, ...commonSet].slice(0, target).map((s) => {
+          const [a, b] = s.split('|||');
+          return { secret: a, decoy: b };
+        });
+        return shuffle(all);
+      }
+
+      // ================= STATO & UI =================
+      const state = {
+        phase: 'setup', // setup | reveal | end
+        playerCount: 4,
+        players: [
+          { id: uid(), name: 'Giocatore 1' },
+          { id: uid(), name: 'Giocatore 2' },
+          { id: uid(), name: 'Giocatore 3' },
+          { id: uid(), name: 'Giocatore 4' },
+        ],
+        numJournalists: 0, // 0–2
+        hideLabels: false, // nasconde etichette dei ruoli
+        index: 0,
+        revealed: false,
+        canGoNext: false,
+        pair: null,
+        pairs: buildPairs(3200, 0.1), // ~10% brand+celeb
+      };
+
+      document.getElementById(
+        'pairs-info'
+      ).textContent = `Solo locale • ${state.pairs.length} coppie`;
+      const app = document.getElementById('app');
+      const MIN = 3,
+        MAX = 9;
+      function set(fn) {
+        fn(state);
+        render();
+      }
+
+      function start() {
+        let roles = [
+          'Infiltrato',
+          ...Array(state.numJournalists).fill('Giornalista'),
+        ];
+        while (roles.length < state.players.length) roles.push('Discepolo');
+        roles = shuffle(roles); // infiltrato NON primo
+        const shuffledPlayers = shuffle(state.players);
+        const assigned = shuffledPlayers.map((p, i) => ({
+          ...p,
+          role: roles[i],
+        }));
+        set((s) => {
+          s.players = assigned;
+          s.index = 0;
+          s.revealed = false;
+          s.canGoNext = false;
+          s.pair = s.pairs[Math.floor(Math.random() * s.pairs.length)];
+          s.phase = 'reveal';
+        });
+      }
+      function reveal() {
+        set((s) => {
+          s.revealed = true;
+          s.canGoNext = false;
+        });
+        setTimeout(
+          () =>
+            set((s) => {
+              s.revealed = false;
+              s.canGoNext = true;
+            }),
+          3000
+        );
+      }
+      function next() {
+        if (state.index + 1 >= state.players.length)
+          set((s) => (s.phase = 'end'));
+        else
+          set((s) => {
+            s.index++;
+            s.revealed = false;
+            s.canGoNext = false;
+          });
+      }
+      function restart() {
+        set((s) => {
+          s.phase = 'setup';
+          s.index = 0;
+          s.revealed = false;
+          s.canGoNext = false;
+          s.pair = null;
+        });
+      }
+
+      function render() {
+        if (state.phase === 'setup') {
+          app.innerHTML = `
+          <div class="card">
+            <div class="p pb"><div class="title">Setup (telefono unico)</div></div>
+            <div class="p grid">
+              <div class="rowb">
+                <div>Numero giocatori</div>
+                <div class="row">
+                  <button class="btn" id="dec" ${
+                    state.playerCount <= MIN ? 'disabled' : ''
+                  }>-</button>
+                  <span class="badge">${state.playerCount}</span>
+                  <button class="btn" id="inc" ${
+                    state.playerCount >= MAX ? 'disabled' : ''
+                  }>+</button>
+                </div>
+              </div>
+              <div class="grid">
+                <div class="muted">Nomi</div>
+                ${state.players
+                  .map(
+                    (p, i) =>
+                      `<input class="input" data-i="${i}" value="${p.name}">`
+                  )
+                  .join('')}
+              </div>
+              <div class="rowb">
+                <div>Giornalisti</div>
+                <div class="row">
+                  ${[0, 1, 2]
+                    .map(
+                      (n) =>
+                        `<button class="btn ${
+                          state.numJournalists === n ? 'btnp' : ''
+                        }" data-j="${n}">${n}</button>`
+                    )
+                    .join('')}
+                </div>
+              </div>
+              <label class="checkbox"><input type="checkbox" id="hideLabels" ${
+                state.hideLabels ? 'checked' : ''
+              }/> Nascondi etichette dei ruoli</label>
+              <div class="row">
+                <button class="btn btnp" id="start" ${
+                  state.players.length < 3 ? 'disabled' : ''
+                }>Inizia assegnazione</button>
+                <span class="muted">La parola resta visibile 3 secondi.</span>
+              </div>
+            </div>
+          </div>
+        `;
+          document.getElementById('dec').onclick = () =>
+            set((s) => {
+              s.playerCount = Math.max(MIN, s.playerCount - 1);
+              s.players = s.players.slice(0, s.playerCount);
+            });
+          document.getElementById('inc').onclick = () =>
+            set((s) => {
+              s.playerCount = Math.min(MAX, s.playerCount + 1);
+              while (s.players.length < s.playerCount)
+                s.players.push({
+                  id: uid(),
+                  name: `Giocatore ${s.players.length + 1}`,
+                });
+            });
+          [...app.querySelectorAll('input[data-i]')].forEach(
+            (inp) =>
+              (inp.oninput = (e) =>
+                set((s) => (s.players[inp.dataset.i].name = e.target.value)))
+          );
+          [...app.querySelectorAll('button[data-j]')].forEach(
+            (btn) =>
+              (btn.onclick = () =>
+                set((s) => (s.numJournalists = Number(btn.dataset.j))))
+          );
+          document.getElementById('hideLabels').onchange = (e) =>
+            set((s) => (s.hideLabels = e.target.checked));
+          document.getElementById('start').onclick = start;
+        }
+
+        if (state.phase === 'reveal') {
+          const p = state.players[state.index];
+          const showRoleRow = !state.hideLabels;
+          app.innerHTML = `
+          <div class="card">
+            <div class="p pb"><div class="title">Passa il telefono a:</div></div>
+            <div class="p grid">
+              <div class="big">${p.name}</div>
+              ${
+                showRoleRow
+                  ? `<div class="rowb"><span class="muted">Ruolo</span><span class="badge">${p.role}</span></div>`
+                  : ``
+              }
+              ${
+                !state.revealed && !state.canGoNext
+                  ? `<button class="btn btnp" id="reveal">Scopri la parola</button>`
+                  : ``
+              }
+              ${
+                state.revealed
+                  ? `
+                <div class="card" style="padding:16px">
+                  ${
+                    p.role === 'Discepolo'
+                      ? `<div class="muted">${
+                          state.hideLabels ? 'La tua parola' : 'Parola segreta'
+                        }</div><div class="big">${state.pair.secret}</div>`
+                      : ``
+                  }
+                  ${
+                    p.role === 'Infiltrato'
+                      ? `<div class="muted">${
+                          state.hideLabels ? 'La tua parola' : 'Parola (simile)'
+                        }</div><div class="big">${state.pair.decoy}</div>`
+                      : ``
+                  }
+                  ${
+                    p.role === 'Giornalista'
+                      ? `<div class="muted">${
+                          state.hideLabels
+                            ? 'Nessuna parola da mostrare'
+                            : 'Non conosci la parola'
+                        }</div>${
+                          state.hideLabels
+                            ? ''
+                            : '<div class="muted" style="text-align:center">Ascolta gli indizi durante la partita.</div>'
+                        }`
+                      : ``
+                  }
+                </div>`
+                  : ``
+              }
+              ${
+                state.canGoNext
+                  ? `<button class="btn btnp" id="next">${
+                      state.index + 1 >= state.players.length
+                        ? 'Fine partita'
+                        : 'Prossimo giocatore'
+                    }</button>`
+                  : ``
+              }
+              <div class="rowb"><span class="badge">${state.index + 1} / ${
+            state.players.length
+          }</span><button class="btn" id="restart">Ricomincia</button></div>
+            </div>
+          </div>
+        `;
+          const r = document.getElementById('reveal');
+          if (r) r.onclick = reveal;
+          const n = document.getElementById('next');
+          if (n) n.onclick = next;
+          document.getElementById('restart').onclick = restart;
+        }
+
+        if (state.phase === 'end') {
+          app.innerHTML = `
+          <div class="card">
+            <div class="p pb"><div class="title">Fine partita</div></div>
+            <div class="p grid">
+              <div class="muted">Tutti hanno visto la propria parola/ruolo.</div>
+              <button class="btn btnp" id="home">Torna alla home</button>
+            </div>
+          </div>
+        `;
+          document.getElementById('home').onclick = restart;
+        }
+      }
+
+      render();
+    </script>
+  </body>
+</html>
